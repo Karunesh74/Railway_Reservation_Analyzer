@@ -25,20 +25,72 @@ Python 3, Pandas (data reading and grouping), Matplotlib (bar charts), and the `
 - **Status summary:** shows the count of Confirmed, Waiting and Cancelled tickets.
 - **Class-wise revenue (future scope):** only Confirmed tickets are considered. The fares are grouped by travel class and summed. The program shows each class's revenue and number of confirmed tickets, the total confirmed revenue and a bar chart.
 
-## Future Scope Implemented: Class-wise Revenue Analysis
+## Implementation of Future Scope: Class-wise Revenue Analysis
 
-The new function `revenue_per_class()` uses the `Class` column that was already present in the data file. It keeps only the Confirmed tickets, groups them by class with `groupby("Class")`, adds up the fares and shows the classes in descending order of revenue. This shows which class earns the most, which can help in planning seats and fares.
+**Idea:** the data file already has a `Class` column (SL, 3A, 2A, CC, EC), but the first version of the program did not use it. In the future scope, the program is extended to show how much revenue each travel class earns, so that we can see which class is the most profitable.
+
+**Changes made in `one.py`:**
+
+1. **`read_file()`:** if the `Class` column is present, extra spaces are removed from it. The column is optional, so it is not added to the `needed` list.
 
 ```python
-confirmed = data[data["Status"] == "Confirmed"]
-revenue = confirmed.groupby("Class")["Fare"].sum()
-revenue = revenue.sort_values(ascending=False, kind="stable")
-tickets = confirmed.groupby("Class").size()
+if "Class" in data.columns:
+    data["Class"] = data["Class"].str.strip()
 ```
 
-- The `Class` column is optional for the other options. It is checked only inside `revenue_per_class()`, so a file without a `Class` column still works for options 1, 2 and 3.
-- The total of the class-wise revenue is the same as the total of the train-wise revenue (Rs. 8540), which confirms that the result is correct.
-- The menu now has 5 options. Option 4 is Class-wise revenue and option 5 is Exit.
+2. **New function `revenue_per_class()`:** it keeps only the Confirmed tickets, groups them by class, adds up the fares and shows the classes in descending order of revenue with a bar chart.
+
+```python
+def revenue_per_class(data):
+    if "Class" not in data.columns:
+        print("Error: Missing column(s) in file: Class")
+        return
+
+    confirmed = data[data["Status"] == "Confirmed"]
+    if len(confirmed) == 0:
+        print("No confirmed tickets, revenue is Rs. 0")
+        return
+
+    revenue = confirmed.groupby("Class")["Fare"].sum()
+    revenue = revenue.sort_values(ascending=False, kind="stable")
+    tickets = confirmed.groupby("Class").size()
+
+    for travel_class in revenue.index:
+        print(travel_class, ": Rs.", int(revenue[travel_class]),
+              "(" + str(tickets[travel_class]) + " confirmed tickets)")
+    print("Total confirmed revenue: Rs.", int(revenue.sum()))
+
+    plt.bar(revenue.index, revenue.values)
+    plt.xlabel("Class")
+    plt.ylabel("Revenue (Rs.)")
+    plt.title("Class-wise Revenue (Confirmed only)")
+    plt.show()
+```
+
+3. **Menu in `main()`:** a new option "4. Class-wise revenue" was added and Exit became option 5.
+
+```python
+print("4. Class-wise revenue")
+print("5. Exit")
+...
+elif choice == "4" or choice == "class-wise revenue":
+    revenue_per_class(data)
+elif choice == "5" or choice == "exit":
+```
+
+**Output on `bookings.csv` (menu option 4):**
+
+```
+3A : Rs. 3200 (2 confirmed tickets)
+2A : Rs. 2400 (1 confirmed tickets)
+CC : Rs. 1900 (2 confirmed tickets)
+SL : Rs. 1040 (2 confirmed tickets)
+Total confirmed revenue: Rs. 8540
+```
+
+**How the result is checked:** the total of the class-wise revenue (Rs. 8540) is the same as the total of the train-wise revenue, which confirms that the result is correct.
+
+**Error handling:** the `Class` column is checked only inside `revenue_per_class()`. If a file does not have it, the program shows `Error: Missing column(s) in file: Class` and returns to the menu. Options 1, 2 and 3 still work normally.
 
 ## Error Handling (with the exact lines of code)
 
@@ -158,7 +210,7 @@ Class-wise results (future scope):
 | SL | 2 | Rs. 1040 |
 | **Total** | **7** | **Rs. 8540** |
 
-All five test cases (normal input, single-row input, invalid input, a different valid scenario and the future scope) give the expected output.
+All four test cases (normal input, single-row input, invalid input and a different valid scenario) give the expected output.
 
 ## Test Case Screenshots
 
@@ -215,23 +267,6 @@ Input: `bookings.csv`, menu option "Revenue per train"
 
 <img width="640" height="480" alt="test case 4 graph" src="https://github.com/user-attachments/assets/628c5ef9-c3a9-4cad-b970-dccd64efbdf0" />
 
-
-### Test Case 5: Future Scope (Class-wise Revenue)
-
-Input: `bookings.csv`, menu option "Class-wise revenue"
-
-**Terminal output**
-
-```
-Valid records analysed: 10
-3A : Rs. 3200 (2 confirmed tickets)
-2A : Rs. 2400 (1 confirmed tickets)
-CC : Rs. 1900 (2 confirmed tickets)
-SL : Rs. 1040 (2 confirmed tickets)
-Total confirmed revenue: Rs. 8540
-```
-
-The program also opens a bar chart with 4 bars (3A, 2A, CC and SL).
 
 ## Concepts Covered
 
