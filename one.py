@@ -1,6 +1,7 @@
 # Railway Reservation Analyzer (PS 76)
-# This program reads bookings.csv and shows bookings per train
-# and revenue per train (only confirmed tickets) with bar charts.
+# This program reads bookings.csv and shows bookings per train,
+# revenue per train and class-wise revenue (only confirmed tickets)
+# with bar charts.
 
 import os
 import pandas as pd
@@ -36,6 +37,9 @@ def read_file(filename):
     # remove spaces around the text so that matching works properly
     data["Train"] = data["Train"].str.strip()
     data["Status"] = data["Status"].str.strip()
+    # Class column is optional, it is needed only for class-wise revenue
+    if "Class" in data.columns:
+        data["Class"] = data["Class"].str.strip()
 
     # convert fare to number, wrong values like abc will become NaN
     data["Fare"] = pd.to_numeric(data["Fare"], errors="coerce")
@@ -92,6 +96,36 @@ def revenue_per_train(data):
     plt.show()
 
 
+def revenue_per_class(data):
+    # future scope: revenue for each travel class (only confirmed tickets)
+    # the Class column is needed only for this option, so check it here
+    if "Class" not in data.columns:
+        print("Error: Missing column(s) in file: Class")
+        return
+
+    confirmed = data[data["Status"] == "Confirmed"]
+
+    if len(confirmed) == 0:
+        print("No confirmed tickets, revenue is Rs. 0")
+        return
+
+    revenue = confirmed.groupby("Class")["Fare"].sum()
+    revenue = revenue.sort_values(ascending=False, kind="stable")
+    tickets = confirmed.groupby("Class").size()
+
+    for travel_class in revenue.index:
+        print(travel_class, ": Rs.", int(revenue[travel_class]),
+              "(" + str(tickets[travel_class]) + " confirmed tickets)")
+    print("Total confirmed revenue: Rs.", int(revenue.sum()))
+
+    # bar chart for class-wise revenue
+    plt.bar(revenue.index, revenue.values)
+    plt.xlabel("Class")
+    plt.ylabel("Revenue (Rs.)")
+    plt.title("Class-wise Revenue (Confirmed only)")
+    plt.show()
+
+
 def status_summary(data):
     # count of confirmed, waiting and cancelled tickets
     for status in ["Confirmed", "Waiting", "Cancelled"]:
@@ -114,7 +148,8 @@ def main():
         print("1. Bookings per train")
         print("2. Revenue per train")
         print("3. Status summary")
-        print("4. Exit")
+        print("4. Class-wise revenue")
+        print("5. Exit")
         choice = input("Enter your choice (number or name): ").strip().lower()
 
         # user can type the number or the name of the option
@@ -124,11 +159,13 @@ def main():
             revenue_per_train(data)
         elif choice == "3" or choice == "status summary":
             status_summary(data)
-        elif choice == "4" or choice == "exit":
+        elif choice == "4" or choice == "class-wise revenue":
+            revenue_per_class(data)
+        elif choice == "5" or choice == "exit":
             print("Thank you!")
             break
         else:
-            print("Invalid choice, please enter 1 to 4 or the menu name.")
+            print("Invalid choice, please enter 1 to 5 or the menu name.")
 
 
 main()
