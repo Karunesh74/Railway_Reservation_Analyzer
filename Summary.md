@@ -2,7 +2,7 @@
 
 ## Objective
 
-The aim of this project is to analyze railway booking data stored in a CSV file. The program reads the data using Pandas, shows the number of bookings and the revenue for each train, and displays the results as bar charts using Matplotlib.
+The aim of this project is to analyze railway booking data stored in a CSV file. The program reads the data using Pandas, shows the number of bookings and the revenue for each train, and displays the results as bar charts using Matplotlib. As a future scope, it also shows the revenue earned by each travel class (class-wise revenue analysis).
 
 ## Technologies Used
 
@@ -13,7 +13,7 @@ Python 3, Pandas (data reading and grouping), Matplotlib (bar charts), and the `
 1. The program asks for the CSV file name. If nothing is entered, it uses `bookings.csv` by default.
 2. It checks whether the file exists. If not, it shows an error message instead of crashing.
 3. The file is read into a Pandas DataFrame inside a `try/except` block. An empty or damaged file shows an error message. The required columns are also checked.
-4. Extra spaces in the Train and Status columns are removed.
+4. Extra spaces in the Train and Status columns (and the Class column, if present) are removed.
 5. The Fare column is converted to numbers using `pd.to_numeric` with `errors="coerce"`. Invalid values such as "abc" become NaN, and those rows are skipped with a warning that shows the PNR.
 6. The number of valid records analysed is displayed.
 7. A menu lets the user choose an option by number or by name.
@@ -23,10 +23,26 @@ Python 3, Pandas (data reading and grouping), Matplotlib (bar charts), and the `
 - **Bookings per train:** the data is grouped by train and the bookings are counted. The trains are shown in descending order along with the total bookings and a bar chart.
 - **Revenue per train:** only tickets with Confirmed status are considered. The fares are grouped by train and summed. The program shows each train's revenue, the total confirmed revenue and a bar chart.
 - **Status summary:** shows the count of Confirmed, Waiting and Cancelled tickets.
+- **Class-wise revenue (future scope):** only Confirmed tickets are considered. The fares are grouped by travel class and summed. The program shows each class's revenue and number of confirmed tickets, the total confirmed revenue and a bar chart.
+
+## Future Scope Implemented: Class-wise Revenue Analysis
+
+The new function `revenue_per_class()` uses the `Class` column that was already present in the data file. It keeps only the Confirmed tickets, groups them by class with `groupby("Class")`, adds up the fares and shows the classes in descending order of revenue. This shows which class earns the most, which can help in planning seats and fares.
+
+```python
+confirmed = data[data["Status"] == "Confirmed"]
+revenue = confirmed.groupby("Class")["Fare"].sum()
+revenue = revenue.sort_values(ascending=False, kind="stable")
+tickets = confirmed.groupby("Class").size()
+```
+
+- The `Class` column is optional for the other options. It is checked only inside `revenue_per_class()`, so a file without a `Class` column still works for options 1, 2 and 3.
+- The total of the class-wise revenue is the same as the total of the train-wise revenue (Rs. 8540), which confirms that the result is correct.
+- The menu now has 5 options. Option 4 is Class-wise revenue and option 5 is Exit.
 
 ## Error Handling (with the exact lines of code)
 
-The program handles errors in `read_file()`, `revenue_per_train()` and `main()`. Each problem is explained below with the line of code that handles it.
+The program handles errors in `read_file()`, `revenue_per_train()`, `revenue_per_class()` and `main()`. Each problem is explained below with the line of code that handles it.
 
 ### 1. Missing file
 
@@ -101,16 +117,27 @@ if len(confirmed) == 0:
 ```
 
 - The first line keeps only the Confirmed tickets.
-- If there are none, a message is printed and the function returns. This avoids an empty chart or an error.
+- If there are none, a message is printed and the function returns. This avoids an empty chart or an error. The same check is used in `revenue_per_class()`.
 
 ### 6. Wrong menu choice
 
 ```python
 else:
-    print("Invalid choice, please enter 1 to 4 or the menu name.")
+    print("Invalid choice, please enter 1 to 5 or the menu name.")
 ```
 
-- This `else` runs when the user types anything that is not 1 to 4 or an option name. The message is printed and the `while True` loop shows the menu again.
+- This `else` runs when the user types anything that is not 1 to 5 or an option name. The message is printed and the `while True` loop shows the menu again.
+
+### 7. Class column missing (class-wise revenue)
+
+```python
+if "Class" not in data.columns:
+    print("Error: Missing column(s) in file: Class")
+    return
+```
+
+- The `Class` column is not in the `needed` list because options 1, 2 and 3 do not use it.
+- Only the class-wise option checks for it. If it is missing, an error message is printed and the program returns to the menu instead of crashing with a `KeyError`.
 
 ## Results on Sample Data
 
@@ -121,7 +148,17 @@ else:
 | Shatabdi | 3 | Rs. 1900 |
 | **Total** | **10** | **Rs. 8540** |
 
-All four test cases (normal input, single-row input, invalid input and a different valid scenario) give the expected output.
+Class-wise results (future scope):
+
+| Class | Confirmed Tickets | Confirmed Revenue |
+|---|---|---|
+| 3A | 2 | Rs. 3200 |
+| 2A | 1 | Rs. 2400 |
+| CC | 2 | Rs. 1900 |
+| SL | 2 | Rs. 1040 |
+| **Total** | **7** | **Rs. 8540** |
+
+All five test cases (normal input, single-row input, invalid input, a different valid scenario and the future scope) give the expected output.
 
 ## Test Case Screenshots
 
@@ -165,9 +202,6 @@ Input: `bookings.csv` containing only one data row (`1001,Shatabdi,CC,950,Confir
 <img width="737" height="200" alt="test case 3 (b)" src="https://github.com/user-attachments/assets/be3f7868-1cc9-44f0-9874-ff2054c4893b" />
 
 
-
-
-
 ### Test Case 4: Different Valid Scenario
 
 Input: `bookings.csv`, menu option "Revenue per train"
@@ -182,10 +216,27 @@ Input: `bookings.csv`, menu option "Revenue per train"
 <img width="640" height="480" alt="test case 4 graph" src="https://github.com/user-attachments/assets/628c5ef9-c3a9-4cad-b970-dccd64efbdf0" />
 
 
+### Test Case 5: Future Scope (Class-wise Revenue)
+
+Input: `bookings.csv`, menu option "Class-wise revenue"
+
+**Terminal output**
+
+```
+Valid records analysed: 10
+3A : Rs. 3200 (2 confirmed tickets)
+2A : Rs. 2400 (1 confirmed tickets)
+CC : Rs. 1900 (2 confirmed tickets)
+SL : Rs. 1040 (2 confirmed tickets)
+Total confirmed revenue: Rs. 8540
+```
+
+The program also opens a bar chart with 4 bars (3A, 2A, CC and SL).
+
 ## Concepts Covered
 
 Functions, loops, conditional statements, file handling, exception and error handling (`os.path.exists`, `try/except`), CSV reading with Pandas, filtering, grouping (`groupby`), and data visualization with Matplotlib.
 
 ## Conclusion
 
-The program meets all the requirements of the problem statement. It handles missing, empty and damaged files and invalid data without crashing, and it gives clear train-wise results with charts for both bookings and revenue.
+The program meets all the requirements of the problem statement. It handles missing, empty and damaged files and invalid data without crashing, and it gives clear train-wise results with charts for both bookings and revenue. The future scope, class-wise revenue analysis, has also been implemented, so the program now shows which travel class earns the most.
